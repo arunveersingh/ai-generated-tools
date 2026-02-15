@@ -1,0 +1,2041 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interviewer Assistant - AI Prompt Generator</title>
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --container-bg: #ffffff;
+            --text-color: #334155;
+            --heading-color: #0f172a;
+            --accent-color: #2563eb;
+            --accent-hover: #1d4ed8;
+            --border-color: #e2e8f0;
+            --input-bg: #f1f5f9;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .app-header {
+            background-color: var(--container-bg);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1.5rem 2rem;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .app-title {
+            margin: 0;
+            color: var(--heading-color);
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .version-badge {
+            display: inline-block;
+            background-color: var(--accent-color);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-left: 0.75rem;
+        }
+
+        .app-subtitle {
+            margin: 0.25rem 0 0 0;
+            color: var(--text-color);
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+
+        @media (min-width: 1200px) {
+            .main-container {
+                grid-template-columns: 2.5fr 1fr;
+                align-items: start;
+            }
+
+            .preview-pane {
+                position: sticky;
+                top: 120px;
+                max-height: calc(100vh - 140px);
+                max-width: 500px;
+                justify-self: end;
+            }
+        }
+
+        .config-pane,
+        .preview-pane {
+            background-color: var(--container-bg);
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+        }
+
+        .section {
+            margin-bottom: 2rem;
+            padding: 1.5rem;
+            background-color: var(--input-bg);
+            border-radius: 0.75rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .section-header {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--heading-color);
+            margin: 0 0 1rem 0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .section-description {
+            font-size: 0.875rem;
+            color: var(--text-color);
+            opacity: 0.8;
+            margin: -0.5rem 0 1rem 0;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            color: var(--heading-color);
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .helper-text {
+            font-size: 0.8rem;
+            color: var(--text-color);
+            opacity: 0.7;
+            margin-top: -0.25rem;
+            margin-bottom: 0.5rem;
+        }
+
+        select,
+        input[type="text"],
+        textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            background-color: var(--container-bg);
+            color: var(--text-color);
+            font-size: 0.95rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        select:focus,
+        input[type="text"]:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+            font-family: inherit;
+        }
+
+        /* Checkbox Styles */
+        .checkbox-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .checkbox-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background-color: var(--container-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.9rem;
+            user-select: none;
+        }
+
+        .checkbox-pill:hover {
+            border-color: var(--accent-color);
+            transform: translateY(-1px);
+        }
+
+        .checkbox-pill.selected {
+            background-color: var(--accent-color);
+            border-color: var(--accent-color);
+            color: white;
+        }
+
+        .checkbox-pill input {
+            display: none;
+        }
+
+        /* Collapsible Focus Areas */
+        .focus-category {
+            margin-bottom: 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            overflow: hidden;
+            background-color: var(--container-bg);
+        }
+
+        .focus-category-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            cursor: pointer;
+            background-color: var(--input-bg);
+            transition: background-color 0.2s;
+            user-select: none;
+        }
+
+        .focus-category-header:hover {
+            background-color: var(--border-color);
+        }
+
+        .focus-category-header.selected {
+            background-color: var(--accent-color);
+            color: white;
+        }
+
+        .focus-category-title {
+            font-weight: 600;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .focus-category-chevron {
+            transition: transform 0.2s;
+            font-size: 1.2rem;
+        }
+
+        .focus-category-chevron.expanded {
+            transform: rotate(90deg);
+        }
+
+        .focus-category-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+            padding: 0 1rem;
+        }
+
+        .focus-category-content.expanded {
+            max-height: 500px;
+            padding: 1rem;
+            transition: max-height 0.3s ease-in;
+        }
+
+        /* Radio Buttons */
+        .radio-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .radio-option {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            border: 2px solid var(--border-color);
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            background-color: var(--container-bg);
+        }
+
+        .radio-option:hover {
+            border-color: var(--accent-color);
+        }
+
+        .radio-option.selected {
+            border-color: var(--accent-color);
+            background-color: rgba(37, 99, 235, 0.05);
+        }
+
+        .radio-option input[type="radio"] {
+            margin-top: 0.25rem;
+            cursor: pointer;
+        }
+
+        .radio-label {
+            flex-grow: 1;
+            cursor: pointer;
+        }
+
+        .radio-title {
+            font-weight: 600;
+            color: var(--heading-color);
+            margin-bottom: 0.25rem;
+        }
+
+        .radio-description {
+            font-size: 0.85rem;
+            color: var(--text-color);
+            opacity: 0.8;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            justify-content: center;
+        }
+
+        .btn-primary {
+            background-color: var(--accent-color);
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.3);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--accent-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 10px -1px rgba(37, 99, 235, 0.4);
+        }
+
+        .btn-secondary {
+            background-color: transparent;
+            color: var(--accent-color);
+            border: 2px solid var(--accent-color);
+        }
+
+        .btn-secondary:hover {
+            background-color: var(--accent-color);
+            color: white;
+        }
+
+        .btn-block {
+            width: 100%;
+        }
+
+        /* Output Area */
+        #outputPrompt {
+            width: 100%;
+            min-height: 500px;
+            max-height: 70vh;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            font-size: 0.85rem;
+            background-color: var(--input-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            padding: 1.25rem;
+            border-radius: 0.75rem;
+            resize: vertical;
+            overflow-y: auto;
+        }
+
+        .output-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .output-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--heading-color);
+            margin: 0;
+        }
+
+        .live-badge {
+            background-color: var(--success-color);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-left: 0.5rem;
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: var(--heading-color);
+            color: var(--container-bg);
+            padding: 1rem 1.5rem;
+            border-radius: 0.75rem;
+            box-shadow: var(--shadow-lg);
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            z-index: 1000;
+            font-weight: 600;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+
+        /* Grid Layout for Multi-Column Forms */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+
+        @media (min-width: 640px) {
+            .grid-2 {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        /* Action Buttons Row */
+        .action-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        @media (max-width: 640px) {
+            .action-buttons {
+                flex-direction: column;
+            }
+        }
+
+        /* Utility Classes */
+        .mb-2 {
+            margin-bottom: 2rem;
+        }
+
+        .mt-2 {
+            margin-top: 2rem;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+        }
+
+        .btn-block {
+            width: 100%;
+        }
+
+        /* Template Management */
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .form-group input[type="text"],
+        .form-group select {
+            width: 100%;
+            padding: 0.75rem;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            transition: all 0.2s;
+        }
+
+        .form-group input[type="text"]:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        /* Prompt History */
+        .history-section {
+            margin-top: 1.5rem;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 1.25rem;
+            background: var(--bg-tertiary);
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.2s;
+        }
+
+        .history-header:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .history-title {
+            margin: 0;
+            font-size: 1rem;
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .history-chevron {
+            margin-left: 0.5rem;
+            transition: transform 0.3s;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .history-chevron.expanded {
+            transform: rotate(-180deg);
+        }
+
+        .history-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+
+        .history-content.expanded {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        #historyList {
+            padding: 1rem;
+        }
+
+        .history-item {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            transition: all 0.2s;
+        }
+
+        .history-item:hover {
+            border-color: var(--accent-primary);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .history-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .history-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .history-timestamp {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .history-preview {
+            font-size: 0.9rem;
+            color: var(--text-primary);
+            font-family: 'Monaco', 'Courier New', monospace;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 0.75rem;
+        }
+
+        .btn-text {
+            background: none;
+            border: none;
+            color: var(--accent-primary);
+            cursor: pointer;
+            font-size: 0.85rem;
+            padding: 0.25rem 0.5rem;
+            transition: all 0.2s;
+        }
+
+        .btn-text:hover {
+            color: var(--accent-secondary);
+            text-decoration: underline;
+        }
+
+        .empty-history {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* Change notification badge */
+        .change-notification {
+            position: fixed;
+            top: 100px;
+            right: 30px;
+            background: var(--accent-color);
+            color: white;
+            padding: 0.75rem 1.25rem;
+            border-radius: 8px;
+            box-shadow: var(--shadow-lg);
+            font-size: 0.9rem;
+            font-weight: 500;
+            z-index: 1000;
+            opacity: 0;
+            transform: translateX(100px);
+            transition: all 0.3s ease-out;
+            pointer-events: none;
+        }
+
+        .change-notification.show {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .change-notification.hide {
+            opacity: 0;
+            transform: translateX(100px);
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="app-header">
+        <div class="header-content">
+            <div>
+                <h1 class="app-title">
+                    Interviewer Assistant
+                    <span class="version-badge">v1.0</span>
+                </h1>
+                <p class="app-subtitle">Generate high-signal technical interview prompts for any AI assistant</p>
+            </div>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <!-- Left Column: Configuration Form -->
+        <div class="config-pane">
+
+            <!-- Section 1: Candidate Experience -->
+            <div class="section">
+                <h2 class="section-header">👤 Candidate Experience</h2>
+                <p class="section-description">Select the candidate's experience level to calibrate question difficulty
+                </p>
+
+                <div class="form-group">
+                    <label for="candidateExperience">Years of Experience</label>
+                    <select id="candidateExperience">
+                        <option value="0-1">0-1 years (Entry Level / Fresh Graduate)</option>
+                        <option value="1-2">1-2 years (Junior)</option>
+                        <option value="2-4">2-4 years (Associate)</option>
+                        <option value="4-6">4-6 years (Mid-Level)</option>
+                        <option value="6-8">6-8 years (Senior Associate)</option>
+                        <option value="8-10" selected>8-10 years (Senior)</option>
+                        <option value="10-12">10-12 years (Senior II)</option>
+                        <option value="12-15">12-15 years (Staff)</option>
+                        <option value="15-18">15-18 years (Senior Staff)</option>
+                        <option value="18+">18+ years (Principal/Architect)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Section 2: Interview Focus Areas -->
+            <div class="section">
+                <h2 class="section-header">🎯 Interview Focus Areas</h2>
+                <p class="section-description">Select 1-3 primary focus areas (click to expand sub-topics)</p>
+
+                <div id="focusAreasContainer">
+                    <!-- Focus areas will be dynamically generated -->
+                </div>
+            </div>
+
+            <!-- Section 3: Trait Identification -->
+            <div class="section">
+                <h2 class="section-header">🔍 Identify Candidate Traits</h2>
+                <p class="section-description">What weaknesses or gaps should this interview detect?</p>
+
+                <div class="checkbox-group" id="traitsGroup">
+                    <label class="checkbox-pill" onclick="togglePill(event, this)">
+                        <input type="checkbox" value="theoretical-vs-real">
+                        <span>Theoretical vs Real-World</span>
+                    </label>
+                    <label class="checkbox-pill" onclick="togglePill(event, this)">
+                        <input type="checkbox" value="lack-hands-on">
+                        <span>Lack of Hands-On</span>
+                    </label>
+                    <label class="checkbox-pill" onclick="togglePill(event, this)">
+                        <input type="checkbox" value="production-awareness">
+                        <span>Production Awareness</span>
+                    </label>
+                    <label class="checkbox-pill" onclick="togglePill(event, this)">
+                        <input type="checkbox" value="buzzword-overuse">
+                        <span>Buzzword Overuse</span>
+                    </label>
+                    <label class="checkbox-pill" onclick="togglePill(event, this)">
+                        <input type="checkbox" value="problem-solving">
+                        <span>Problem-Solving Under Constraints</span>
+                    </label>
+                    <label class="checkbox-pill" onclick="togglePill(event, this)">
+                        <input type="checkbox" value="adaptability">
+                        <span>Adaptability to Changes</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Section 4: Interview Techniques -->
+            <div class="section">
+                <h2 class="section-header">⚡ Interview Techniques</h2>
+                <p class="section-description">How should the interviewer probe and challenge the candidate?</p>
+
+                <div class="checkbox-group" id="techniquesGroup">
+                    <label class="checkbox-pill" onclick="togglePill(event, this)">
+                        <input type="checkbox" value="challenge-answers">
+                        <span>Challenge Answers</span>
+                    </label>
+                    <label class="checkbox-pill" onclick="togglePill(event, this)">
+                        <input type="checkbox" value="requirement-changes">
+                        <span>Introduce Requirement Changes</span>
+                    </label>
+                    <label class="checkbox-pill" onclick="togglePill(event, this)">
+                        <input type="checkbox" value="scaling-impact">
+                        <span>Probe Scaling Impact</span>
+                    </label>
+                    <label class="checkbox-pill" onclick="togglePill(event, this)">
+                        <input type="checkbox" value="test-cases">
+                        <span>Ask for Test Cases</span>
+                    </label>
+                    <label class="checkbox-pill" onclick="togglePill(event, this)">
+                        <input type="checkbox" value="metrics-alerts">
+                        <span>Request Metrics & Alerts</span>
+                    </label>
+                    <label class="checkbox-pill" onclick="togglePill(event, this)">
+                        <input type="checkbox" value="tradeoffs">
+                        <span>Explore Trade-offs</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Section 5: Resume Content -->
+            <div class="section">
+                <h2 class="section-header">📄 Resume Content (Optional)</h2>
+                <p class="section-description">Paste candidate's resume or key project details for targeted questions
+                </p>
+
+                <div class="form-group">
+                    <textarea id="resumeContent"
+                        placeholder="Paste resume content here (optional)...&#10;&#10;Example:&#10;- Built Spring Boot microservice handling 10K req/sec&#10;- Designed event-driven architecture using Kafka&#10;- Led migration from monolith to microservices"></textarea>
+                    <p class="helper-text">Only projects relevant to selected focus areas will be used</p>
+                </div>
+            </div>
+
+            <!-- Section 6: Question Style -->
+            <div class="section">
+                <h2 class="section-header">💬 Question Style</h2>
+                <p class="section-description">Choose the interview questioning approach</p>
+
+                <div class="radio-group" id="questionStyleGroup">
+                    <label class="radio-option" onclick="selectRadio(this)">
+                        <input type="radio" name="questionStyle" value="rapid-fire">
+                        <div class="radio-label">
+                            <div class="radio-title">Short Rapid-Fire</div>
+                            <div class="radio-description">15-20 questions, 2-3 min each, covering breadth</div>
+                        </div>
+                    </label>
+                    <label class="radio-option selected" onclick="selectRadio(this)">
+                        <input type="radio" name="questionStyle" value="problem-based" checked>
+                        <div class="radio-label">
+                            <div class="radio-title">Problem-Based Deep-Dive</div>
+                            <div class="radio-description">1-2 comprehensive problems, 20-30 min each, iterative
+                                follow-ups</div>
+                        </div>
+                    </label>
+                    <label class="radio-option" onclick="selectRadio(this)">
+                        <input type="radio" name="questionStyle" value="hybrid">
+                        <div class="radio-label">
+                            <div class="radio-title">Hybrid Approach</div>
+                            <div class="radio-description">Rapid-fire fundamentals + one in-depth problem</div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Section 7: Template Management -->
+            <div class="section">
+                <h2 class="section-header">💾 Template Management</h2>
+                <p class="section-description">Save and load configuration templates for quick reuse</p>
+
+                <div class="form-group">
+                    <label for="templateName">Template Name</label>
+                    <input type="text" id="templateName" placeholder="e.g., Senior Backend Java Interview">
+                </div>
+
+                <div class="form-group">
+                    <button class="btn btn-primary btn-block" onclick="saveTemplate()">
+                        💾 Save Current Configuration
+                    </button>
+                </div>
+
+                <div class="form-group">
+                    <label for="templateSelect">Load Saved Template</label>
+                    <select id="templateSelect">
+                        <option value="">-- Select a template --</option>
+                    </select>
+                </div>
+
+                <div class="grid-2">
+                    <button class="btn btn-secondary" onclick="loadTemplate()">
+                        📂 Load
+                    </button>
+                    <button class="btn btn-secondary" onclick="deleteTemplate()">
+                        🗑️ Delete
+                    </button>
+                </div>
+
+                <div class="grid-2 mt-2">
+                    <button class="btn btn-secondary" onclick="exportTemplates()">
+                        📤 Export All
+                    </button>
+                    <button class="btn btn-secondary" onclick="importTemplates()">
+                        📥 Import
+                    </button>
+                </div>
+                <input type="file" id="importFile" accept=".json" style="display: none;"
+                    onchange="handleImportFile(event)">
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="action-buttons">
+                <button class="btn btn-primary btn-block" onclick="generatePrompt()">
+                    ✨ Generate Interview Prompt
+                </button>
+                <button class="btn btn-secondary" onclick="resetForm()">
+                    🔄 Reset
+                </button>
+            </div>
+
+        </div>
+
+        <!-- Right Column: Preview -->
+        <div class="preview-pane">
+            <div class="output-header">
+                <h2 class="output-title">
+                    Generated Prompt
+                    <span class="live-badge">Live Preview</span>
+                </h2>
+                <button class="btn btn-secondary" onclick="copyToClipboard()">
+                    📋 Copy
+                </button>
+            </div>
+            <textarea id="outputPrompt" readonly></textarea>
+            <p class="helper-text" style="text-align: right; margin-top: 0.5rem;">
+                Paste this into ChatGPT, Claude, or Gemini
+            </p>
+
+            <!-- Prompt History -->
+            <div class="history-section">
+                <div class="history-header" onclick="toggleHistory()">
+                    <h3 class="history-title">📜 Prompt History (<span id="historyCount">0</span>)</h3>
+                    <div>
+                        <button class="btn-text" onclick="event.stopPropagation(); clearHistory()">Clear All</button>
+                        <span class="history-chevron" id="historyChevron">▼</span>
+                    </div>
+                </div>
+                <div class="history-content" id="historyContent">
+                    <div id="historyList">
+                        <!-- History items will be inserted here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast">Copied to clipboard!</div>
+    <div id="changeNotification" class="change-notification"></div>
+
+    <script>
+        // ========== DATA STRUCTURES ==========
+
+        const FOCUS_AREAS = {
+            'programming-skills': {
+                title: '💻 Programming Skills',
+                subOptions: [
+                    'Coding fundamentals',
+                    'Algorithm implementation',
+                    'Code quality & readability',
+                    'Debugging & troubleshooting'
+                ]
+            },
+            'java-fundamentals': {
+                title: '☕ Java Fundamentals',
+                subOptions: [
+                    'Core Java concepts',
+                    'Collections Framework',
+                    'Exception handling',
+                    'Memory management'
+                ]
+            },
+            'java-new-features': {
+                title: '🆕 Java New Features',
+                subOptions: [
+                    'Streams API',
+                    'Lambda expressions & functional interfaces',
+                    'Optional & modern patterns',
+                    'Records, Pattern Matching (Java 14+)'
+                ]
+            },
+            'oop': {
+                title: '🏗️ OOP (Object-Oriented Programming)',
+                subOptions: [
+                    'Encapsulation, Inheritance, Polymorphism',
+                    'Abstraction & interfaces',
+                    'Access modifiers',
+                    'Object relationships'
+                ]
+            },
+            'ooad': {
+                title: '📐 OOAD (Object-Oriented Analysis & Design)',
+                subOptions: [
+                    'SOLID principles',
+                    'Design patterns (Creational, Structural, Behavioral)',
+                    'Domain modeling',
+                    'Class diagrams & UML',
+                    'Composition vs Inheritance'
+                ]
+            },
+            'system-design-java': {
+                title: '🔧 System Design (Java-Focused)',
+                subOptions: [
+                    'Scalability using Java constructs',
+                    'Concurrency & threading',
+                    'JVM tuning & performance',
+                    'Spring Boot architecture',
+                    'Microservices patterns'
+                ]
+            },
+            'system-design-agnostic': {
+                title: '🌐 System Design (Language-Agnostic)',
+                subOptions: [
+                    'High-level architecture',
+                    'Database design',
+                    'Caching strategies',
+                    'Load balancing & distribution',
+                    'CAP theorem & consistency'
+                ]
+            },
+            'qa-architecture': {
+                title: '🧪 Quality Assurance - Architecture in SaaS',
+                subOptions: [
+                    'Testing strategies (unit, integration, E2E)',
+                    'Test automation frameworks',
+                    'CI/CD integration',
+                    'Performance testing',
+                    'Security testing'
+                ]
+            },
+            'qa-programming': {
+                title: '🛠️ Quality Assurance - Programming Tools',
+                subOptions: [
+                    'JUnit / TestNG',
+                    'Mockito / PowerMock',
+                    'Selenium / Playwright',
+                    'Test coverage tools',
+                    'Static analysis tools'
+                ]
+            },
+            'dsa': {
+                title: '📊 DSA (Data Structures & Algorithms)',
+                subOptions: [
+                    'Arrays, Strings, Linked Lists',
+                    'Trees & Graphs',
+                    'Sorting & Searching',
+                    'Dynamic Programming',
+                    'Time & Space Complexity'
+                ]
+            }
+        };
+
+        const TRAIT_DESCRIPTIONS = {
+            'theoretical-vs-real': {
+                name: 'Theoretical vs Real-World Understanding',
+                guidance: 'Ask about edge cases, production bugs, and trade-offs. GREEN: Mentions specific scenarios, "we chose X because...". RED: Generic answers, textbook definitions.'
+            },
+            'lack-hands-on': {
+                name: 'Lack of Hands-On Programming',
+                guidance: 'Request code snippets, test cases, debugger workflow. GREEN: Writes code quickly, mentions specific tools. RED: Hesitates on syntax, vague about tools.'
+            },
+            'production-awareness': {
+                name: 'Awareness of Production Issues',
+                guidance: 'Probe monitoring, alerts, incident response. GREEN: Names metrics, describes rollback. RED: No mention of observability or failure modes.'
+            },
+            'buzzword-overuse': {
+                name: 'Over-usage of Buzzwords',
+                guidance: 'Ask "How would you implement [buzzword]?" GREEN: Breaks into concrete steps. RED: More buzzwords, no implementation detail.'
+            },
+            'problem-solving': {
+                name: 'Problem-Solving Under Constraints',
+                guidance: 'Introduce resource constraints. GREEN: Proposes alternatives, quantifies trade-offs. RED: Single solution, no constraint awareness.'
+            },
+            'adaptability': {
+                name: 'Adaptability to Requirement Changes',
+                guidance: 'Change requirements mid-problem. GREEN: Identifies what changes vs stays stable. RED: Starts from scratch, no modularity.'
+            }
+        };
+
+        const TECHNIQUE_DESCRIPTIONS = {
+            'challenge-answers': 'Ask probing "what if" follow-up questions to test depth',
+            'requirement-changes': 'Introduce requirement changes mid-problem to test adaptability',
+            'scaling-impact': 'Ask about impact of 10x load or resource constraints',
+            'test-cases': 'Request specific test cases and validation approaches',
+            'metrics-alerts': 'Ask for metrics, alerts, and rollback plans',
+            'tradeoffs': 'Explore alternative approaches and trade-offs'
+        };
+
+        const STORAGE_KEY = 'interviewer_assistant_config';
+
+        // ========== STATE MANAGEMENT ==========
+
+        let selectedFocusAreas = {};
+        let expandedCategories = new Set();
+
+        // ========== INITIALIZATION ==========
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeFocusAreas();
+            loadConfiguration();
+            generatePrompt(); // Auto-generate on page load
+            attachAutoGenerateListeners();
+        });
+
+        function initializeFocusAreas() {
+            const container = document.getElementById('focusAreasContainer');
+
+            for (const [key, data] of Object.entries(FOCUS_AREAS)) {
+                const categoryDiv = document.createElement('div');
+                categoryDiv.className = 'focus-category';
+                categoryDiv.dataset.category = key;
+
+                // Header
+                const header = document.createElement('div');
+                header.className = 'focus-category-header';
+                header.onclick = () => toggleFocusCategory(key);
+
+                const titleDiv = document.createElement('div');
+                titleDiv.className = 'focus-category-title';
+                titleDiv.innerHTML = `
+                    <input type="checkbox" onclick="event.stopPropagation(); toggleCategorySelection('${key}')" id="category-${key}">
+                    <span>${data.title}</span>
+                `;
+
+                const chevron = document.createElement('span');
+                chevron.className = 'focus-category-chevron';
+                chevron.textContent = '›';
+                chevron.id = `chevron-${key}`;
+
+                header.appendChild(titleDiv);
+                header.appendChild(chevron);
+
+                // Content (sub-options)
+                const content = document.createElement('div');
+                content.className = 'focus-category-content';
+                content.id = `content-${key}`;
+
+                const checkboxGroup = document.createElement('div');
+                checkboxGroup.className = 'checkbox-group';
+
+                data.subOptions.forEach((option, idx) => {
+                    const pill = document.createElement('label');
+                    pill.className = 'checkbox-pill';
+                    pill.onclick = (e) => toggleSubOption(e, key, option, pill);
+
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.value = option;
+                    checkbox.dataset.category = key;
+
+                    const span = document.createElement('span');
+                    span.textContent = option;
+
+                    pill.appendChild(checkbox);
+                    pill.appendChild(span);
+                    checkboxGroup.appendChild(pill);
+                });
+
+                content.appendChild(checkboxGroup);
+
+                categoryDiv.appendChild(header);
+                categoryDiv.appendChild(content);
+                container.appendChild(categoryDiv);
+
+                // Initialize state
+                selectedFocusAreas[key] = [];
+            }
+        }
+
+        function toggleFocusCategory(categoryKey) {
+            const content = document.getElementById(`content-${categoryKey}`);
+            const chevron = document.getElementById(`chevron-${categoryKey}`);
+
+            if (expandedCategories.has(categoryKey)) {
+                expandedCategories.delete(categoryKey);
+                content.classList.remove('expanded');
+                chevron.classList.remove('expanded');
+            } else {
+                expandedCategories.add(categoryKey);
+                content.classList.add('expanded');
+                chevron.classList.add('expanded');
+            }
+        }
+
+        function toggleCategorySelection(categoryKey) {
+            const checkbox = document.getElementById(`category-${categoryKey}`);
+            const header = checkbox.closest('.focus-category-header');
+            const allSubOptions = document.querySelectorAll(`input[data-category="${categoryKey}"]`);
+
+            if (checkbox.checked) {
+                header.classList.add('selected');
+                // Select all sub-options
+                allSubOptions.forEach(cb => {
+                    cb.checked = true;
+                    cb.closest('.checkbox-pill').classList.add('selected');
+                });
+                selectedFocusAreas[categoryKey] = FOCUS_AREAS[categoryKey].subOptions.slice();
+            } else {
+                header.classList.remove('selected');
+                // Deselect all sub-options
+                allSubOptions.forEach(cb => {
+                    cb.checked = false;
+                    cb.closest('.checkbox-pill').classList.remove('selected');
+                });
+                selectedFocusAreas[categoryKey] = [];
+            }
+
+            debouncedSave();
+            generatePrompt();
+        }
+
+        function updateCategoryCheckboxState(categoryKey) {
+            const categoryCheckbox = document.getElementById(`category-${categoryKey}`);
+            const header = categoryCheckbox.closest('.focus-category-header');
+            const hasSelections = selectedFocusAreas[categoryKey].length > 0;
+            categoryCheckbox.checked = hasSelections;
+
+            if (hasSelections) {
+                header.classList.add('selected');
+            } else {
+                header.classList.remove('selected');
+            }
+        }
+
+        function toggleSubOption(event, categoryKey, option, pillElement) {
+            event.preventDefault(); // Prevent default checkbox behavior
+            event.stopPropagation(); // Prevent event bubbling
+
+            const checkbox = pillElement.querySelector('input');
+            const isCurrentlyChecked = checkbox.checked;
+
+            // Toggle the checkbox state
+            checkbox.checked = !isCurrentlyChecked;
+
+            // Update visual state to match
+            if (checkbox.checked) {
+                pillElement.classList.add('selected');
+            } else {
+                pillElement.classList.remove('selected');
+            }
+
+            // Initialize array if it doesn't exist
+            if (!selectedFocusAreas[categoryKey]) {
+                selectedFocusAreas[categoryKey] = [];
+            }
+
+            if (checkbox.checked) {
+                if (!selectedFocusAreas[categoryKey].includes(option)) {
+                    selectedFocusAreas[categoryKey].push(option);
+                }
+            } else {
+                selectedFocusAreas[categoryKey] = selectedFocusAreas[categoryKey].filter(o => o !== option);
+            }
+
+            // Update parent category checkbox state
+            updateCategoryCheckboxState(categoryKey);
+
+            // Track change for scroll-to-section
+            window.lastChangeType = 'focus';
+
+            debouncedSave();
+            generatePrompt();
+        }
+
+        // ========== UI HELPERS ==========
+
+        function togglePill(event, element) {
+            event.preventDefault(); // Prevent default checkbox behavior
+            event.stopPropagation(); // Prevent event bubbling
+
+            const checkbox = element.querySelector('input');
+            const isCurrentlyChecked = checkbox.checked;
+
+            // Toggle the checkbox state
+            checkbox.checked = !isCurrentlyChecked;
+
+            // Update visual state to match
+            if (checkbox.checked) {
+                element.classList.add('selected');
+            } else {
+                element.classList.remove('selected');
+            }
+
+            // Track what changed for scroll-to-section
+            const parentGroup = element.closest('#traitsGroup, #techniquesGroup');
+            if (parentGroup) {
+                window.lastChangeType = parentGroup.id === 'traitsGroup' ? 'trait' : 'technique';
+            }
+
+            debouncedSave();
+            generatePrompt();
+        }
+
+        function selectRadio(element) {
+            // Remove selected class from all siblings
+            element.parentElement.querySelectorAll('.radio-option').forEach(opt => {
+                opt.classList.remove('selected');
+            });
+            element.classList.add('selected');
+            element.querySelector('input').checked = true;
+            debouncedSave();
+            generatePrompt();
+        }
+
+        // ========== PROMPT GENERATION ==========
+
+        function generatePrompt() {
+            const experience = document.getElementById('candidateExperience').value;
+            const resumeContent = document.getElementById('resumeContent').value.trim();
+            const questionStyle = document.querySelector('input[name="questionStyle"]:checked').value;
+
+            // Gather selected traits
+            const selectedTraits = Array.from(document.querySelectorAll('#traitsGroup input:checked'))
+                .map(cb => cb.value);
+
+            // Gather selected techniques
+            const selectedTechniques = Array.from(document.querySelectorAll('#techniquesGroup input:checked'))
+                .map(cb => cb.value);
+
+            // Gather selected focus areas
+            const activeFocusAreas = Object.entries(selectedFocusAreas)
+                .filter(([key, options]) => options.length > 0)
+                .map(([key, options]) => ({
+                    category: FOCUS_AREAS[key].title,
+                    topics: options
+                }));
+
+            // Build the prompt - SIMPLIFIED FORMAT (No markdown)
+            let prompt = `ROLE: You are a world-class Technical Interviewer and Senior Software Architect.
+
+CANDIDATE PROFILE: ${getExperienceLabel(experience)}
+
+GOAL: Produce a comprehensive 60-minute interview plan that evaluates hands-on coding capability, system design thinking, and production pragmatism. This interview must detect theoretical-only knowledge vs real-world experience.
+
+========================================
+INTERVIEW CONFIGURATION
+========================================
+
+Focus Areas:
+${activeFocusAreas.length > 0
+                    ? activeFocusAreas.map(area => `${area.category}\n${area.topics.map(t => `  - ${t}`).join('\n')}`).join('\n\n')
+                    : '(No focus areas selected - use general software engineering topics)'
+                }
+
+Traits to Identify:
+${selectedTraits.length > 0
+                    ? selectedTraits.map(t => `- ${TRAIT_DESCRIPTIONS[t].name}\n  ${TRAIT_DESCRIPTIONS[t].guidance}`).join('\n\n')
+                    : '(No specific traits selected)'
+                }
+
+Interview Techniques to Apply:
+${selectedTechniques.length > 0
+                    ? selectedTechniques.map(t => `- ${TECHNIQUE_DESCRIPTIONS[t]}`).join('\n')
+                    : '(Use standard interviewing approach)'
+                }
+
+Question Style:
+${getQuestionStyleDescription(questionStyle)}
+
+========================================
+CORE INTERVIEW RULES
+========================================
+
+1. NO TRIVIA: Never ask "What is X?" questions. Always ask "How would you implement/handle X?"
+2. ARTIFACTS REQUIRED: Every question must produce a tangible output (code sketch, API design, test list, failure analysis)
+3. DETECT FAKE DEPTH: Use follow-up questions to distinguish buzzwords from real understanding
+4. REAL-WORLD FOCUS: Prefer production scenarios over academic exercises
+5. BIAS-FREE: Evaluate only technical merit, ignore accent, background, communication style
+
+========================================
+RESUME CONTEXT
+========================================
+${resumeContent
+                    ? `Candidate Background:\n${resumeContent}\n\nINSTRUCTION: Analyze this resume and extract 2-3 projects most relevant to the selected focus areas. Generate "pressure-test" questions:\n- "In Project X using [Tech Y], if [constraint Z], what breaks first and how would you fix it?"\n- "What was the hardest bug in [Project X]? How did you debug it?"\n- "Walk me through a critical design decision in [Project X] and the trade-offs you considered."`
+                    : '(No resume provided - assume standard senior engineering background with general full-stack experience)'
+                }
+
+========================================
+60-MINUTE INTERVIEW STRUCTURE
+========================================
+
+Generate a detailed, minute-by-minute plan:
+
+0-5 min: Setup and Resume Probe
+- Brief introduction
+${resumeContent ? '- Ask 1-2 deep questions about a specific project or technical decision from their resume' : '- Ask about their most complex recent project and a key trade-off'}
+
+5-${questionStyle === 'problem-based' ? '40' : '30'} min: ${questionStyle === 'problem-based' ? 'Iterative Design Challenge' : questionStyle === 'rapid-fire' ? 'Rapid-Fire Technical Questions' : 'Fundamentals + Problem'}
+${getMainSectionInstructions(questionStyle, activeFocusAreas)}
+
+${questionStyle === 'problem-based' ? '40' : '30'}-55 min: Deep-Dive Questions
+Ask 5 targeted questions from the selected focus areas. For each question:
+- Prompt: The exact question (1-2 lines)
+- What to listen for: Constraint awareness, decision criteria
+- Artifact request: Specific deliverable (code snippet, diagram, test cases)
+- Pivot: A follow-up that changes a constraint
+- Green Flags: Keywords indicating strong understanding
+- Red Flags: Signals of shallow/bookish knowledge
+- Scoring: 0 (slogans only) | 1 (workable, some trade-offs) | 2 (constraints-first, decision rules, evolution path)
+
+55-60 min: Production and Ownership Probe
+Scenario: "The system's p95 latency just doubled. CPU is normal, no error spikes. Walk me through your first 30 minutes."
+
+Listen for:
+- What metrics to check (specific names, not just "logs")
+- Hypothesis formation process
+- Safe mitigation strategies
+- Rollback plan
+- "What would prevent this in the future?"
+
+========================================
+INTERVIEWER GUIDANCE
+========================================
+
+For Each Answer, Assess:
+1. Capability: Does the candidate know what NOT to do and why?
+2. Learnability: When constraints change, can they identify what changes vs what stays stable?
+3. Testability: Do they proactively mention how to validate their solution?
+4. Production Thinking: Are metrics, alerts, rollback, degradation mentioned without prompting?
+
+Red Flags to Watch For:
+- Buzzword-heavy responses without concrete implementation details
+- "In my experience..." without specifics about what, why, or outcomes
+- Struggle with basic coding syntax or API usage
+- No mention of testing, monitoring, or failure modes
+- Single-solution mindset (no alternatives or trade-offs discussed)
+
+Green Flags to Recognize:
+- "I'd choose X over Y because [quantified trade-off]"
+- Mentions specific tools, commands, metrics by name
+- Proactively discusses edge cases and failure modes
+- Shows evolution thinking: "Start with X, switch to Y when..."
+- Validates assumptions: "I'd need to know..."
+
+========================================
+FINAL SCORING FRAMEWORK
+========================================
+
+At the end, provide scores (0-10) for:
+
+1. Technical Depth (${activeFocusAreas.map(a => a.category).join(', ') || 'General Engineering'}): Mastery of core concepts
+2. Hands-On Capability: Ability to write/debug actual code
+3. System Thinking: Trade-offs, scalability, failure modes
+4. Production Maturity: Monitoring, operations, incident response
+5. Learnability: Adapts when constraints change
+
+Recommendation: Hire / No-Hire / Borderline (with justification)
+
+========================================
+
+BEGIN GENERATING THE INTERVIEW PLAN NOW.
+Use the configuration above to create a unique, high-signal interview that avoids leaked patterns and trivia.
+`;
+
+            const outputElement = document.getElementById('outputPrompt');
+            outputElement.value = prompt;
+
+            // Scroll to the section that changed (if specified)
+            if (window.lastChangeType) {
+                scrollToSection(outputElement, prompt, window.lastChangeType);
+                window.lastChangeType = null; // Reset after scrolling
+            }
+        }
+
+        function scrollToSection(element, text, sectionType) {
+            const sectionHeaders = {
+                'focus': 'Focus Areas:',
+                'trait': 'Traits to Identify:',
+                'technique': 'Interview Techniques to Apply:',
+                'style': 'Question Style:',
+                'experience': 'CANDIDATE PROFILE:'
+            };
+
+            const header = sectionHeaders[sectionType];
+            if (!header) return;
+
+            const lines = text.split('\n');
+            let targetLine = 0;
+
+            for (let i = 0; i < lines.length; i++) {
+                if (lines.slice(i, i + 3).join('\n').includes(header)) {
+                    targetLine = i;
+                    break;
+                }
+            }
+
+            // Calculate approximate scroll position
+            const lineHeight = 20; // Approximate line height in pixels
+            const scrollPosition = targetLine * lineHeight;
+
+            element.scrollTop = scrollPosition;
+        }
+
+        function getExperienceLabel(experience) {
+            const labels = {
+                '0-1': '0-1 years (Entry Level / Fresh Graduate)',
+                '1-2': '1-2 years (Junior Engineer)',
+                '2-4': '2-4 years (Associate Engineer)',
+                '4-6': '4-6 years (Mid-Level Engineer)',
+                '6-8': '6-8 years (Senior Associate Engineer)',
+                '8-10': '8-10 years (Senior Engineer)',
+                '10-12': '10-12 years (Senior Engineer II)',
+                '12-15': '12-15 years (Staff Engineer)',
+                '15-18': '15-18 years (Senior Staff Engineer)',
+                '18+': '18+ years (Principal/Architect)'
+            };
+            return labels[experience] || experience;
+        }
+
+        function getQuestionStyleDescription(style) {
+            const descriptions = {
+                'rapid-fire': 'Rapid-Fire: 15-20 short questions (2-3 min each) covering breadth. Focus on quick recall, API knowledge, and fundamental concepts.',
+                'problem-based': 'Problem-Based Deep-Dive: 1-2 comprehensive design problems (20-30 min each) with iterative stages. Start simple, add twists, introduce constraints.',
+                'hybrid': 'Hybrid: 10-12 rapid-fire fundamentals (15 min) followed by one deep-dive problem (20 min).'
+            };
+            return descriptions[style] || descriptions['problem-based'];
+        }
+
+        function getMainSectionInstructions(style, focusAreas) {
+            const focusTopics = focusAreas.map(a => a.category).join(', ') || 'general system design';
+
+            if (style === 'problem-based') {
+                return `Design a unique, production-like challenge relevant to: ${focusTopics}
+
+Stage 1 (Core Design - 10 min):
+- Prompt: "Design the core entities, interfaces, and key methods"
+- Artifact: 3-6 classes with responsibilities, 2 method signatures, 2 test scenarios
+
+Stage 2 (Business Pivot - 10 min):
+- Add a requirement that forces refactoring (e.g., multi-tenancy, regional rules, audit logging)
+- Artifact: Show what changes vs what stays stable
+
+Stage 3 (Scale Constraint - 15 min):
+- Introduce resource constraint (e.g., 10x traffic, p99 < 100ms, cost budget)
+- Artifact: Timeout points, 3 metrics, 2 alerts, rollback plan`;
+            } else if (style === 'rapid-fire') {
+                return `Ask 15-20 targeted questions covering: ${focusTopics}
+
+For each question, expect a 2-3 minute response. Examples:
+- API usage questions with edge cases
+- Quick code snippet requests
+- "What's wrong with this code?" debugging scenarios
+- Best practice questions with justification`;
+            } else { // hybrid
+                return `Part A (Fundamentals - 15 min):
+10-12 rapid-fire questions on: ${focusTopics}
+
+Part B (Deep Dive - 20 min):
+One comprehensive design problem with 2 stages:
+1. Core design (10 min)
+2. Scale constraint pivot (10 min)`;
+            }
+        }
+
+        // ========== ACTIONS ==========
+
+        function copyToClipboard() {
+            const textarea = document.getElementById('outputPrompt');
+            textarea.select();
+            textarea.setSelectionRange(0, 99999);
+
+            navigator.clipboard.writeText(textarea.value).then(() => {
+                showToast('Copied to clipboard!');
+            });
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        function showChangeNotification(message) {
+            const notification = document.getElementById('changeNotification');
+            notification.textContent = message;
+            notification.classList.add('show');
+            setTimeout(() => {
+                notification.classList.remove('show');
+                notification.classList.add('hide');
+                setTimeout(() => {
+                    notification.classList.remove('hide');
+                }, 300);
+            }, 2000);
+        }
+
+        function resetForm() {
+            if (confirm('Reset all settings to defaults? This will clear your configuration.')) {
+                localStorage.removeItem(STORAGE_KEY);
+                location.reload();
+            }
+        }
+
+        // ========== PERSISTENCE ==========
+
+        let saveTimeout = null;
+
+        function debouncedSave() {
+            clearTimeout(saveTimeout);
+            saveTimeout = setTimeout(saveConfiguration, 500);
+        }
+
+        function saveConfiguration() {
+            const config = {
+                version: '1.0',
+                experience: document.getElementById('candidateExperience').value,
+                focusAreas: selectedFocusAreas,
+                expandedCategories: Array.from(expandedCategories),
+                traits: Array.from(document.querySelectorAll('#traitsGroup input:checked')).map(cb => cb.value),
+                techniques: Array.from(document.querySelectorAll('#techniquesGroup input:checked')).map(cb => cb.value),
+                questionStyle: document.querySelector('input[name="questionStyle"]:checked').value,
+                resumeContent: document.getElementById('resumeContent').value
+            };
+
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+            } catch (e) {
+                console.warn('Failed to save configuration:', e);
+            }
+        }
+
+        function loadConfiguration() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (!saved) return;
+
+                const config = JSON.parse(saved);
+
+                // Restore experience
+                if (config.experience) {
+                    document.getElementById('candidateExperience').value = config.experience;
+                }
+
+                // Restore focus areas
+                if (config.focusAreas) {
+                    selectedFocusAreas = config.focusAreas;
+
+                    // Update UI
+                    for (const [categoryKey, options] of Object.entries(selectedFocusAreas)) {
+                        if (options.length > 0) {
+                            const categoryCheckbox = document.getElementById(`category-${categoryKey}`);
+                            if (categoryCheckbox) {
+                                categoryCheckbox.checked = true;
+                                categoryCheckbox.closest('.focus-category-header').classList.add('selected');
+                            }
+
+                            options.forEach(option => {
+                                const checkbox = Array.from(document.querySelectorAll(`input[data-category="${categoryKey}"]`))
+                                    .find(cb => cb.value === option);
+                                if (checkbox) {
+                                    checkbox.checked = true;
+                                    checkbox.closest('.checkbox-pill').classList.add('selected');
+                                }
+                            });
+                        }
+                    }
+                }
+
+                // Restore expanded categories
+                if (config.expandedCategories) {
+                    config.expandedCategories.forEach(key => {
+                        expandedCategories.add(key);
+                        const content = document.getElementById(`content-${key}`);
+                        const chevron = document.getElementById(`chevron-${key}`);
+                        if (content) content.classList.add('expanded');
+                        if (chevron) chevron.classList.add('expanded');
+                    });
+                }
+
+                // Restore traits
+                if (config.traits) {
+                    config.traits.forEach(value => {
+                        const checkbox = document.querySelector(`#traitsGroup input[value="${value}"]`);
+                        if (checkbox) {
+                            checkbox.checked = true;
+                            checkbox.closest('.checkbox-pill').classList.add('selected');
+                        }
+                    });
+                }
+
+                // Restore techniques
+                if (config.techniques) {
+                    config.techniques.forEach(value => {
+                        const checkbox = document.querySelector(`#techniquesGroup input[value="${value}"]`);
+                        if (checkbox) {
+                            checkbox.checked = true;
+                            checkbox.closest('.checkbox-pill').classList.add('selected');
+                        }
+                    });
+                }
+
+                // Restore question style
+                if (config.questionStyle) {
+                    const radio = document.querySelector(`input[name="questionStyle"][value="${config.questionStyle}"]`);
+                    if (radio) {
+                        radio.checked = true;
+                        radio.closest('.radio-option').classList.add('selected');
+                        // Remove selected from others
+                        document.querySelectorAll('.radio-option').forEach(opt => {
+                            if (opt.querySelector('input') !== radio) {
+                                opt.classList.remove('selected');
+                            }
+                        });
+                    }
+                }
+
+                // Restore resume
+                if (config.resumeContent) {
+                    document.getElementById('resumeContent').value = config.resumeContent;
+                }
+
+            } catch (e) {
+                console.warn('Failed to load configuration:', e);
+            }
+        }
+
+        function attachAutoGenerateListeners() {
+            // Auto-generate on any input change
+            document.getElementById('candidateExperience').addEventListener('change', () => {
+                window.lastChangeType = 'experience';
+                debouncedSave();
+                generatePrompt();
+            });
+
+            document.getElementById('resumeContent').addEventListener('input', () => {
+                debouncedSave();
+                generatePrompt();
+            });
+
+            // Question style radio buttons
+            document.querySelectorAll('input[name="questionStyle"]').forEach(radio => {
+                radio.addEventListener('change', () => {
+                    window.lastChangeType = 'style';
+                    debouncedSave();
+                    generatePrompt();
+                });
+            });
+        }
+
+        // ========== TEMPLATE MANAGEMENT ==========
+
+        function getCurrentConfiguration() {
+            return {
+                candidateExperience: document.getElementById('candidateExperience').value,
+                selectedFocusAreas: { ...selectedFocusAreas },
+                selectedTraits: Array.from(document.querySelectorAll('#traitsGroup input:checked')).map(cb => cb.value),
+                selectedTechniques: Array.from(document.querySelectorAll('#techniquesGroup input:checked')).map(cb => cb.value),
+                resumeContent: document.getElementById('resumeContent').value,
+                questionStyle: document.querySelector('input[name="questionStyle"]:checked')?.value || 'problem-based'
+            };
+        }
+
+        function saveTemplate() {
+            const nameInput = document.getElementById('templateName');
+            const name = nameInput.value.trim();
+
+            if (!name) {
+                showToast('⚠️ Please enter a template name');
+                return;
+            }
+
+            const templates = JSON.parse(localStorage.getItem('interviewer_assistant_templates') || '{}');
+
+            // Check if template exists and confirm overwrite
+            if (templates[name]) {
+                if (!confirm(`Template "${name}" already exists. Overwrite it?`)) {
+                    return;
+                }
+            }
+
+            templates[name] = {
+                timestamp: new Date().toISOString(),
+                config: getCurrentConfiguration()
+            };
+
+            localStorage.setItem('interviewer_assistant_templates', JSON.stringify(templates));
+            refreshTemplatesList();
+            showToast(`💾 Template "${name}" saved!`);
+            nameInput.value = '';
+        }
+
+        function loadTemplate() {
+            const select = document.getElementById('templateSelect');
+            const templateName = select.value;
+
+            if (!templateName) {
+                showToast('⚠️ Please select a template');
+                return;
+            }
+
+            const templates = JSON.parse(localStorage.getItem('interviewer_assistant_templates') || '{}');
+            const template = templates[templateName];
+
+            if (!template) {
+                showToast('❌ Template not found');
+                return;
+            }
+
+            const config = template.config;
+
+            // Load candidate experience
+            document.getElementById('candidateExperience').value = config.candidateExperience;
+
+            // Clear all current selections
+            selectedFocusAreas = {};
+            document.querySelectorAll('.focus-category input[type="checkbox"]').forEach(cb => cb.checked = false);
+            document.querySelectorAll('.checkbox-pill.selected').forEach(pill => pill.classList.remove('selected'));
+            document.querySelectorAll('.focus-category-header.selected').forEach(header => header.classList.remove('selected'));
+
+            // Load focus areas
+            selectedFocusAreas = { ...config.selectedFocusAreas };
+            Object.keys(selectedFocusAreas).forEach(categoryKey => {
+                const categoryCheckbox = document.getElementById(`category-${categoryKey}`);
+                if (categoryCheckbox) {
+                    categoryCheckbox.checked = true;
+                    const header = categoryCheckbox.closest('.focus-category-header');
+                    if (selectedFocusAreas[categoryKey].length > 0) {
+                        header.classList.add('selected');
+                    }
+                }
+
+                selectedFocusAreas[categoryKey].forEach(option => {
+                    const pills = document.querySelectorAll('.checkbox-pill');
+                    pills.forEach(pill => {
+                        const checkbox = pill.querySelector('input');
+                        if (checkbox && checkbox.value === option) {
+                            checkbox.checked = true;
+                            pill.classList.add('selected');
+                        }
+                    });
+                });
+            });
+
+            // Load traits
+            document.querySelectorAll('#traitsGroup input').forEach(cb => {
+                cb.checked = config.selectedTraits.includes(cb.value);
+                const pill = cb.closest('.checkbox-pill');
+                if (cb.checked) {
+                    pill.classList.add('selected');
+                } else {
+                    pill.classList.remove('selected');
+                }
+            });
+
+            // Load techniques
+            document.querySelectorAll('#techniquesGroup input').forEach(cb => {
+                cb.checked = config.selectedTechniques.includes(cb.value);
+                const pill = cb.closest('.checkbox-pill');
+                if (cb.checked) {
+                    pill.classList.add('selected');
+                } else {
+                    pill.classList.remove('selected');
+                }
+            });
+
+            // Load resume content
+            document.getElementById('resumeContent').value = config.resumeContent || '';
+
+            // Load question style
+            document.querySelectorAll('input[name="questionStyle"]').forEach(radio => {
+                radio.checked = radio.value === config.questionStyle;
+                const option = radio.closest('.radio-option');
+                if (radio.checked) {
+                    option.classList.add('selected');
+                } else {
+                    option.classList.remove('selected');
+                }
+            });
+
+            showToast(`📂 Template "${templateName}" loaded!`);
+            generatePrompt();
+            debouncedSave();
+        }
+
+        function deleteTemplate() {
+            const select = document.getElementById('templateSelect');
+            const templateName = select.value;
+
+            if (!templateName) {
+                showToast('⚠️ Please select a template');
+                return;
+            }
+
+            if (!confirm(`Delete template "${templateName}"?`)) {
+                return;
+            }
+
+            const templates = JSON.parse(localStorage.getItem('interviewer_assistant_templates') || '{}');
+            delete templates[templateName];
+            localStorage.setItem('interviewer_assistant_templates', JSON.stringify(templates));
+
+            refreshTemplatesList();
+            showToast(`🗑️ Template "${templateName}" deleted`);
+        }
+
+        function exportTemplates() {
+            const templates = localStorage.getItem('interviewer_assistant_templates') || '{}';
+            const blob = new Blob([templates], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `interviewer-templates-${Date.now()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('📤 Templates exported!');
+        }
+
+        function importTemplates() {
+            document.getElementById('importFile').click();
+        }
+
+        function handleImportFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const importedTemplates = JSON.parse(e.target.result);
+                    const currentTemplates = JSON.parse(localStorage.getItem('interviewer_assistant_templates') || '{}');
+
+                    // Merge templates
+                    const merged = { ...currentTemplates, ...importedTemplates };
+                    localStorage.setItem('interviewer_assistant_templates', JSON.stringify(merged));
+
+                    refreshTemplatesList();
+                    showToast(`📥 Imported ${Object.keys(importedTemplates).length} template(s)!`);
+                } catch (error) {
+                    showToast('❌ Invalid template file');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = ''; // Reset file input
+        }
+
+        function refreshTemplatesList() {
+            const select = document.getElementById('templateSelect');
+            const templates = JSON.parse(localStorage.getItem('interviewer_assistant_templates') || '{}');
+
+            select.innerHTML = '<option value="">-- Select a template --</option>';
+            Object.keys(templates).sort().forEach(name => {
+                const option = document.createElement('option');
+                option.value = name;
+                option.textContent = name;
+                select.appendChild(option);
+            });
+        }
+
+        // ========== PROMPT HISTORY ==========
+
+        let historyExpanded = false;
+
+        function toggleHistory() {
+            historyExpanded = !historyExpanded;
+            const content = document.getElementById('historyContent');
+            const chevron = document.getElementById('historyChevron');
+
+            if (historyExpanded) {
+                content.classList.add('expanded');
+                chevron.classList.add('expanded');
+            } else {
+                content.classList.remove('expanded');
+                chevron.classList.remove('expanded');
+            }
+        }
+
+        function addToHistory(prompt, config) {
+            const history = JSON.parse(localStorage.getItem('interviewer_assistant_history') || '[]');
+
+            const entry = {
+                id: Date.now().toString(),
+                timestamp: new Date().toISOString(),
+                prompt: prompt,
+                config: config
+            };
+
+            // Add to beginning, limit to 10
+            history.unshift(entry);
+            if (history.length > 10) {
+                history.pop();
+            }
+
+            localStorage.setItem('interviewer_assistant_history', JSON.stringify(history));
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const history = JSON.parse(localStorage.getItem('interviewer_assistant_history') || '[]');
+            const historyList = document.getElementById('historyList');
+            const historyCount = document.getElementById('historyCount');
+
+            historyCount.textContent = history.length;
+
+            if (history.length === 0) {
+                historyList.innerHTML = '<div class="empty-history">No prompts generated yet</div>';
+                return;
+            }
+
+            historyList.innerHTML = history.map(entry => `
+                <div class="history-item">
+                    <div class="history-item-header">
+                        <span class="history-timestamp">${formatTimestamp(entry.timestamp)}</span>
+                        <button class="btn btn-secondary btn-sm" onclick="copyFromHistory('${entry.id}')">
+                            📋 Copy
+                        </button>
+                    </div>
+                    <div class="history-preview">${entry.prompt.substring(0, 100)}...</div>
+                </div>
+            `).join('');
+        }
+
+        function copyFromHistory(id) {
+            const history = JSON.parse(localStorage.getItem('interviewer_assistant_history') || '[]');
+            const entry = history.find(e => e.id === id);
+
+            if (!entry) return;
+
+            navigator.clipboard.writeText(entry.prompt).then(() => {
+                showToast('📋 Copied from history!');
+            });
+        }
+
+        function clearHistory() {
+            if (!confirm('Clear all prompt history?')) {
+                return;
+            }
+
+            localStorage.removeItem('interviewer_assistant_history');
+            renderHistory();
+            showToast('🗑️ History cleared');
+        }
+
+        function formatTimestamp(isoString) {
+            const date = new Date(isoString);
+            return date.toLocaleDateString('en-US', {
+                month: 'numeric',
+                day: 'numeric',
+                year: '2-digit'
+            }) + ' ' + date.toLocaleTimeString('en-US', {
+                hour: 'numeric',
+                minute: '2-digit',
+                hour12: true
+            });
+        }
+
+        // ========== INITIALIZATION ==========
+
+        // Update generatePrompt to add to history
+        const originalGeneratePrompt = generatePrompt;
+        generatePrompt = function () {
+            const result = originalGeneratePrompt();
+            const prompt = document.getElementById('outputPrompt').value;
+            if (prompt && prompt.trim()) {
+                addToHistory(prompt, getCurrentConfiguration());
+            }
+            return result;
+        };
+
+        // Initialize on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            refreshTemplatesList();
+            renderHistory();
+        });
+    </script>
+
+</body>
+
+</html>
